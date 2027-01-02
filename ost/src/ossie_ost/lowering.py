@@ -531,13 +531,32 @@ class Metric:
         return list(homes.values())
 
 
+_ANONYMOUS_DUCKDB_AGGREGATES = frozenset(
+    [
+        # Names confirmed in DuckDB 2.0.x that sqlglot reads as exp.Anonymous
+        # rather than a named exp.AggFunc subclass.  Adding a name here makes
+        # _check_aggregate_nesting reject it when nested inside another
+        # aggregate, the same way MEDIAN is rejected.  See #1110.
+        "APPROX_PERCENTILE",
+        "ENTROPY",
+        "FAVG",
+        "FSUM",
+        "HISTOGRAM",
+        "HISTOGRAM_EXACT",
+        "MAD",
+        "MEAN",
+        "PRODUCT",
+    ]
+)
+
+
 def _portable_aggregates(tree: exp.Expression) -> exp.Expression:
     """Recognize the Layer 1 aggregate that the DuckDB reader leaves anonymous."""
     for call in tree.find_all(exp.Anonymous):
         # A qualified or quoted name can refer to a database function.
         if isinstance(call.parent, exp.Dot) or not isinstance(call.this, str):
             continue
-        if call.name.upper() == "APPROX_PERCENTILE":
+        if call.name.upper() in _ANONYMOUS_DUCKDB_AGGREGATES:
             aggregate = exp.AnonymousAggFunc(**call.args)
             if call is tree:
                 tree = aggregate

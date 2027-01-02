@@ -225,6 +225,12 @@ metrics:
   - name: nested_agg
     expression:
       sql: AGG(SUM(orders.amount))
+  - name: nested_product
+    expression:
+      sql: SUM(PRODUCT(orders.amount))
+  - name: nested_histogram
+    expression:
+      sql: SUM(HISTOGRAM(orders.amount))
   - name: via_measure
     expression:
       sql: AGG(orders.nested_amount)
@@ -939,6 +945,12 @@ lower("shop_model", {"metrics": ["nested_filtered_median"]});
 > error: metric nested_filtered_median has a nested aggregate: QUANTILE_DISC(orders.amount, 0.5 ORDER BY orders.amount) FILTER(WHERE orders.amount > 0)
 lower("shop_model", {"metrics": ["nested_agg"]});
 > error: metric nested_agg has a nested aggregate: SUM(orders.amount)
+# Anonymous aggregates that DuckDB recognises but sqlglot reads as exp.Anonymous
+# are also caught (PRODUCT, HISTOGRAM, MEAN, FSUM, FAVG, MAD, ENTROPY). #1110
+lower("shop_model", {"metrics": ["nested_product"]});
+> error: metric nested_product has a nested aggregate: PRODUCT(orders.amount)
+lower("shop_model", {"metrics": ["nested_histogram"]});
+> error: metric nested_histogram has a nested aggregate: HISTOGRAM(orders.amount)
 
 # A measure has the same check when named directly or through AGG.
 lower("shop_model", {"metrics": ["orders.nested_amount"]});
