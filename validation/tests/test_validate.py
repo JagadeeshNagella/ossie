@@ -8997,6 +8997,23 @@ def test_metric_grain_check_skips_non_portable_dialects() -> None:
     assert _VALIDATE.validate_metric_references(document) == []
 
 
+def test_metric_grain_check_skips_window_functions() -> None:
+    # RANK() OVER (...) has no column arguments but is a window function, not
+    # a plain aggregate. Window functions are already rejected by the window
+    # check; the grain check must not fire for them.
+    document = _renamed_model(
+        metrics=[
+            _metric(
+                "brand_rank",
+                "RANK() OVER (PARTITION BY orders.customer_id ORDER BY SUM(orders.total_usd) DESC)",
+                dialect="OSSIE_SQL_2026",
+            )
+        ]
+    )
+
+    assert _VALIDATE.validate_metric_references(document) == []
+
+
 def test_validate_module_imports_without_sqlglot(monkeypatch) -> None:
     # A None entry in sys.modules makes `import sqlglot` raise ImportError, the
     # way a missing install does; the module must still load and say so.

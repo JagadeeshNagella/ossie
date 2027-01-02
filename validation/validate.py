@@ -1457,7 +1457,9 @@ def _outer_aggregate_nodes(tree: "exp.Expression") -> "Iterator[exp.Expression]"
         parent = node.parent
         inside = False
         while parent is not None:
-            if _is_agg(parent):
+            # Window expressions are already rejected by the window-function
+            # check; exclude any aggregate that lives inside one.
+            if _is_agg(parent) or isinstance(parent, exp.Window):
                 inside = True
                 break
             parent = parent.parent
